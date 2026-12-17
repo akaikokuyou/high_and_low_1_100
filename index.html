@@ -1,0 +1,2252 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>1~100 HIGH & LOW - HARDCORE EDITION</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --surface: #334155;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --primary: #3b82f6;
+      --high-color: #ef4444;
+      --low-color: #06b6d4;
+      --gold: #f59e0b;
+      --green: #10b981;
+      --purple: #a855f7;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      touch-action: manipulation;
+      overflow-x: hidden;
+    }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    .celebration-banner {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.7);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.96), rgba(217, 119, 6, 0.96));
+      color: #0f172a;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 0.9rem;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(245, 158, 11, 0.5), 0 0 0 3px rgba(255,255,255,0.4);
+      z-index: 95;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      white-space: nowrap;
+    }
+    .celebration-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    header {
+      width: 100%;
+      max-width: 480px;
+      padding: 10px 14px;
+      background: rgba(30, 41, 59, 0.92);
+      backdrop-filter: blur(8px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      gap: 6px;
+    }
+
+    .app-title {
+      font-weight: 900;
+      font-size: 0.92rem;
+      background: linear-gradient(90deg, #f87171, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      white-space: nowrap;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .sound-btn {
+      background: var(--bg-color);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 4px 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sound-btn.muted { opacity: 0.45; color: var(--text-sub); }
+
+    .badge {
+      background: var(--bg-color);
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      border: 1px solid rgba(255,255,255,0.1);
+      white-space: nowrap;
+    }
+    .badge.points { color: var(--gold); }
+    .badge.streak { color: var(--green); }
+
+    main {
+      width: 100%;
+      max-width: 480px;
+      flex: 1;
+      padding: 12px 14px 86px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tab-content {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+    .tab-content.active { display: flex; }
+
+    /* ステータスバー */
+    .status-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .strip-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .deck-counter {
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .table-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .tbl-bronze   { background: rgba(180, 83, 9, 0.25); color: #fdba74; border-color: rgba(251, 146, 60, 0.4); }
+    .tbl-silver   { background: rgba(148, 163, 184, 0.25); color: #e2e8f0; border-color: rgba(226, 232, 240, 0.4); }
+    .tbl-gold     { background: rgba(245, 158, 11, 0.25); color: #fde047; border-color: rgba(250, 204, 21, 0.5); }
+    .tbl-vip      { background: rgba(168, 85, 247, 0.3); color: #f0abfc; border-color: rgba(217, 70, 239, 0.5); }
+    .tbl-hardcore { background: rgba(220, 38, 38, 0.35); color: #fca5a5; border-color: rgba(239, 68, 68, 0.7); }
+
+    .active-buffs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      justify-content: flex-end;
+      flex: 1;
+    }
+
+    .buff-pill {
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #93c5fd;
+      font-weight: 600;
+    }
+    .buff-pill.consumable {
+      background: rgba(168, 85, 247, 0.25);
+      border-color: rgba(168, 85, 247, 0.5);
+      color: #e9d5ff;
+    }
+    .buff-pill.risk {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    /* ゲームボード */
+    .game-board {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 15px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 11px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: box-shadow 0.4s, border-color 0.4s;
+    }
+    .game-board.complete-glow {
+      box-shadow: 0 0 35px rgba(245, 158, 11, 0.55);
+      border-color: var(--gold);
+    }
+    .game-board.hardcore-mode {
+      border-color: rgba(239, 68, 68, 0.65);
+      background: linear-gradient(180deg, #271520, #1e293b);
+    }
+
+    .last-log {
+      font-size: 0.84rem;
+      min-height: 20px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .log-win { color: var(--green); }
+    .log-lose { color: var(--high-color); }
+    .log-draw { color: var(--gold); }
+
+    .number-card {
+      width: 132px;
+      height: 162px;
+      background: linear-gradient(145deg, #283548, #162032);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.4), 0 8px 20px rgba(0,0,0,0.5);
+      position: relative;
+    }
+    .number-card.pop { animation: popAnim 0.3s ease; }
+    .number-card.shake { animation: shakeAnim 0.4s ease; }
+
+    @keyframes popAnim {
+      0% { transform: scale(0.85); }
+      50% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .card-label { font-size: 0.62rem; color: var(--text-sub); letter-spacing: 0.1em; position: absolute; top: 10px; }
+    .current-num { font-size: 3.8rem; font-weight: 900; line-height: 1; text-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+    .card-range { font-size: 0.68rem; color: var(--text-sub); position: absolute; bottom: 10px; }
+
+    .hint-box {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      text-align: center;
+      min-height: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      border: 1px dashed rgba(255,255,255,0.12);
+    }
+    .hint-highlight { color: var(--purple); font-weight: 700; }
+    .hint-hardcore { color: #fca5a5; font-weight: 700; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .btn-choice {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 8px;
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.3);
+    }
+    .btn-choice:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.3); }
+    .btn-choice span.prob {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .btn-high { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .btn-low  { background: linear-gradient(135deg, #06b6d4, #0284c7); }
+
+    /* テーブル選択 */
+    .table-select-box {
+      grid-column: span 2;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+    .table-select-title {
+      font-size: 0.76rem;
+      color: var(--text-sub);
+      text-align: center;
+      font-weight: 700;
+    }
+    .table-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn-table {
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 12px;
+      padding: 10px 8px;
+      background: var(--bg-color);
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-weight: 800;
+      font-size: 0.84rem;
+    }
+    .btn-table:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-table span.t-sub { font-size: 0.67rem; font-weight: 600; color: var(--text-sub); }
+    .btn-table.t-bronze   { border-color: rgba(251, 146, 60, 0.5); }
+    .btn-table.t-silver   { border-color: rgba(226, 232, 240, 0.5); }
+    .btn-table.t-gold     { border-color: rgba(250, 204, 21, 0.6); background: rgba(245, 158, 11, 0.1); }
+    .btn-table.t-vip      { border-color: rgba(217, 70, 239, 0.6); background: rgba(168, 85, 247, 0.12); }
+    .btn-table.t-hardcore {
+      grid-column: span 2;
+      border-color: rgba(239, 68, 68, 0.75);
+      background: linear-gradient(135deg, rgba(153, 27, 27, 0.45), rgba(30, 41, 59, 0.9));
+      padding: 11px 10px;
+    }
+    .btn-table.t-hardcore span.t-sub { color: #fca5a5; }
+
+    /* パネル */
+    .panel-box {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 12px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .section-title-sm {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .quick-items-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .quick-item-btn {
+      background: var(--bg-color);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 8px 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-align: left;
+    }
+    .quick-item-btn:active:not(:disabled) { background: var(--surface); }
+    .quick-item-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .quick-item-btn.in-use { border-color: var(--purple); background: rgba(168, 85, 247, 0.15); }
+
+    .q-left { display: flex; flex-direction: column; gap: 1px; }
+    .q-limit { font-size: 0.62rem; color: var(--text-sub); font-weight: 500; }
+    .item-count { background: var(--surface); padding: 2px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; flex-shrink: 0; }
+
+    /* カウンティング・履歴 */
+    .recent-history {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+      scrollbar-width: thin;
+    }
+    .hist-chip {
+      flex-shrink: 0;
+      background: var(--bg-color);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+    .hist-chip.latest { border-color: var(--gold); color: var(--gold); background: rgba(245, 158, 11, 0.12); }
+
+    .deck-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+    .deck-cell {
+      aspect-ratio: 1.2 / 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 0.66rem;
+      font-weight: 700;
+      border-radius: 4px;
+      background: rgba(51, 65, 85, 0.65);
+      color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .deck-cell.used { background: rgba(15, 23, 42, 0.7); color: #475569; text-decoration: line-through; border-color: transparent; }
+    .deck-cell.current {
+      background: var(--gold);
+      color: #0f172a;
+      font-weight: 900;
+      border-color: white;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+      text-decoration: none;
+    }
+    .legend-row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; font-size: 0.66rem; color: var(--text-sub); }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; }
+
+    /* ショップ・実績・設定カード */
+    .list-group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .list-group-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-main);
+      padding-left: 6px;
+      border-left: 4px solid var(--primary);
+    }
+    .list-group-title.paid-title {
+      border-left-color: var(--gold);
+      color: #fde047;
+    }
+
+    .bulk-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .btn-bulk {
+      background: var(--card-bg);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: var(--text-main);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-bulk.off { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+    .btn-bulk.on  { border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+    .btn-bulk:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* BGM選曲グリッド */
+    .bgm-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn-bgm-track {
+      background: var(--card-bg);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 10px 10px;
+      color: var(--text-main);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .btn-bgm-track span.bgm-sub {
+      font-size: 0.66rem;
+      color: var(--text-sub);
+      font-weight: 500;
+    }
+    .btn-bgm-track.selected {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.16);
+      box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.4);
+    }
+
+    .item-card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .item-card.paid-ach {
+      border-color: rgba(245, 158, 11, 0.25);
+      background: linear-gradient(135deg, #1e293b, #26211d);
+    }
+
+    .item-info { flex: 1; }
+    .item-name {
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .item-tag { font-size: 0.62rem; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
+    .tag-perm  { background: rgba(59, 130, 246, 0.25); color: #93c5fd; }
+    .tag-cons  { background: rgba(168, 85, 247, 0.25); color: #e9d5ff; }
+    .tag-limit { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .tag-upg   { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+
+    .item-desc { font-size: 0.74rem; color: var(--text-sub); line-height: 1.4; }
+
+    .btn-buy {
+      background: var(--gold);
+      color: #0f172a;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-weight: 800;
+      font-size: 0.78rem;
+      cursor: pointer;
+      min-width: 80px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .btn-buy:disabled { background: var(--surface); color: var(--text-sub); cursor: not-allowed; }
+    .btn-buy.owned { background: rgba(16, 185, 129, 0.2); color: var(--green); border: 1px solid var(--green); }
+    .btn-buy.claim {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      animation: pulseClaim 1.5s infinite;
+    }
+    @keyframes pulseClaim { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+    .switch { position: relative; display: inline-block; width: 48px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--surface); transition: .25s; border-radius: 34px; }
+    .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 4px; bottom: 4px; background-color: white; transition: .25s; border-radius: 50%; }
+    input:checked + .slider { background-color: var(--green); }
+    input:checked + .slider:before { transform: translateX(22px); }
+
+    .stats-card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .stat-box-val { font-size: 1.05rem; font-weight: 800; color: var(--text-main); }
+    .stat-box-lbl { font-size: 0.64rem; color: var(--text-sub); }
+
+    .btn-danger {
+      width: 100%;
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      padding: 13px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .btn-change-table {
+      background: none;
+      border: 1px solid rgba(255,255,255,0.15);
+      color: var(--text-sub);
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 2px;
+    }
+
+    nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 480px;
+      background: rgba(30, 41, 59, 0.96);
+      backdrop-filter: blur(10px);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      z-index: 20;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--text-sub);
+      padding: 9px 4px 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .nav-icon { font-size: 1.15rem; }
+
+    .nav-badge {
+      position: absolute;
+      top: 4px;
+      right: 18%;
+      background: var(--high-color);
+      color: white;
+      font-size: 0.62rem;
+      font-weight: 800;
+      min-width: 16px;
+      height: 16px;
+      line-height: 16px;
+      border-radius: 999px;
+      padding: 0 4px;
+      display: none;
+    }
+    .nav-badge.show { display: inline-block; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      padding: 20px;
+    }
+    .modal-overlay.show { display: flex; }
+
+    .modal-box {
+      background: var(--card-bg);
+      border-radius: 18px;
+      padding: 22px;
+      width: 100%;
+      max-width: 340px;
+      border: 1px solid rgba(255,255,255,0.15);
+      text-align: center;
+    }
+    .modal-box.victory { border-color: var(--gold); box-shadow: 0 0 40px rgba(245, 158, 11, 0.4); }
+    .modal-title { font-size: 1.12rem; font-weight: 800; margin-bottom: 10px; }
+    .modal-text { font-size: 0.84rem; color: var(--text-sub); margin-bottom: 20px; line-height: 1.5; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .modal-btn { padding: 12px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; }
+    .modal-cancel { background: var(--surface); color: var(--text-main); }
+    .modal-confirm { background: var(--high-color); color: white; }
+    .modal-gold { background: var(--gold); color: #0f172a; grid-column: span 2; }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--text-sub);
+      font-size: 0.82rem;
+      padding: 20px 12px;
+      background: var(--card-bg);
+      border-radius: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="fx-canvas"></canvas>
+  <div id="celebration-banner" class="celebration-banner"></div>
+
+  <header>
+    <div class="app-title">1~100 HIGH & LOW</div>
+    <div class="header-right">
+      <button id="btn-bgm" class="sound-btn" onclick="toggleAudioSetting('bgm')">🎵</button>
+      <button id="btn-se" class="sound-btn" onclick="toggleAudioSetting('se')">🔊</button>
+      <div class="badge streak">🔥 <span id="ui-streak">0</span></div>
+      <div class="badge points">🪙 <span id="ui-points">0</span></div>
+    </div>
+  </header>
+
+  <main>
+    <!-- プレイタブ -->
+    <section id="tab-play" class="tab-content active">
+      <div class="status-strip">
+        <div class="strip-left">
+          <div id="deck-counter" class="deck-counter">🃏 残り99枚</div>
+          <div id="table-badge" class="table-badge tbl-bronze">ブロンズ ×1</div>
+        </div>
+        <div id="active-buffs" class="active-buffs"></div>
+      </div>
+
+      <div id="game-board" class="game-board">
+        <div id="last-log" class="last-log">100枚の山札からスタート！</div>
+
+        <div id="number-card" class="number-card">
+          <div class="card-label">CURRENT CARD</div>
+          <div id="current-num" class="current-num">50</div>
+          <div class="card-range">DECK: 1 - 100</div>
+        </div>
+
+        <div id="hint-box" class="hint-box"></div>
+
+        <div id="controls-area" class="controls"></div>
+
+        <button id="btn-giveup" class="btn-change-table" onclick="giveUpAndSelectTable()">🔄 終了して卓を選び直す</button>
+      </div>
+
+      <div id="quick-items-panel" class="panel-box">
+        <div class="section-title-sm">
+          <span>⚡ 使い切りアイテム（1ゲーム回数制限あり）</span>
+        </div>
+        <div id="quick-items-grid" class="quick-items-grid"></div>
+      </div>
+
+      <!-- カウンティング＆履歴パネル -->
+      <div id="counting-panel" class="panel-box">
+        <div class="section-title-sm">
+          <span>📊 カウンティング・出目履歴</span>
+          <span id="history-count-label">出現済: 1枚</span>
+        </div>
+        <div id="recent-history" class="recent-history"></div>
+        <div id="deck-grid" class="deck-grid"></div>
+        <div id="deck-legend" class="legend-row">
+          <span><span class="legend-dot" style="background:rgba(51,65,85,0.8)"></span>未出現</span>
+          <span><span class="legend-dot" style="background:var(--gold)"></span>現在</span>
+          <span><span class="legend-dot" style="background:rgba(15,23,42,0.9);border:1px solid #475569"></span>出現済</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ショップタブ -->
+    <section id="tab-shop" class="tab-content">
+      <div class="list-group-title">段階強化（繰り返し稼いでLvUP！）</div>
+      <div id="shop-upg-list" style="display:flex; flex-direction:column; gap:9px;"></div>
+
+      <div class="list-group-title" style="margin-top:6px;">永続アイテム（設定でON/OFF可能）</div>
+      <div id="shop-perm-list" style="display:flex; flex-direction:column; gap:9px;"></div>
+
+      <div class="list-group-title" style="margin-top:6px;">使い切りアイテム（1試合での使用制限あり）</div>
+      <div id="shop-cons-list" style="display:flex; flex-direction:column; gap:9px;"></div>
+    </section>
+
+    <!-- 実績タブ -->
+    <section id="tab-ach" class="tab-content">
+      <div class="list-group-title">🏆 一般実績（通常・挑戦ミッション）</div>
+      <div id="ach-normal-list" style="display:flex; flex-direction:column; gap:9px;"></div>
+
+      <div class="list-group-title paid-title" style="margin-top:8px;">💎 有料卓オンリー実績（ハイステークス）</div>
+      <div id="ach-paid-list" style="display:flex; flex-direction:column; gap:9px;"></div>
+    </section>
+
+    <!-- 設定・持ち物タブ -->
+    <section id="tab-settings" class="tab-content">
+      <div class="list-group-title">プレイ記録</div>
+      <div class="stats-card">
+        <div>
+          <div id="stat-best" class="stat-box-val">0</div>
+          <div class="stat-box-lbl">最高連勝</div>
+        </div>
+        <div>
+          <div id="stat-completes" class="stat-box-val" style="color:var(--gold)">0</div>
+          <div class="stat-box-lbl">完全勝利</div>
+        </div>
+        <div>
+          <div id="stat-wins" class="stat-box-val">0</div>
+          <div class="stat-box-lbl">総勝利数</div>
+        </div>
+        <div>
+          <div id="stat-games" class="stat-box-val">0</div>
+          <div class="stat-box-lbl">総プレイ</div>
+        </div>
+      </div>
+
+      <div class="list-group-title" style="margin-top:6px;">🎵 BGM選曲</div>
+      <div id="bgm-selector-grid" class="bgm-grid"></div>
+
+      <div class="list-group-title" style="margin-top:6px;">表示・カウンティング設定</div>
+      <div class="item-card">
+        <div class="item-info">
+          <div class="item-name">カウンティング表（1〜100マップ）</div>
+          <div class="item-desc">全100枚の出現状況グリッドを表示します。</div>
+        </div>
+        <label class="switch">
+          <input id="toggle-map" type="checkbox" onchange="toggleSetting('showMap', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="item-card">
+        <div class="item-info">
+          <div class="item-name">直近の出目履歴</div>
+          <div class="item-desc">引いた数字の順番リストを表示します。</div>
+        </div>
+        <label class="switch">
+          <input id="toggle-hist" type="checkbox" onchange="toggleSetting('showHistory', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="list-group-header" style="margin-top:6px;">
+        <div class="list-group-title" style="margin-top:0;">永続アイテム効果 ON / OFF</div>
+        <div class="bulk-actions">
+          <button id="btn-perm-all-on" class="btn-bulk on" onclick="setAllPermItems(true)">すべてON</button>
+          <button id="btn-perm-all-off" class="btn-bulk off" onclick="setAllPermItems(false)">すべてOFF</button>
+        </div>
+      </div>
+      <div id="owned-perm-list" style="display:flex; flex-direction:column; gap:9px;"></div>
+
+      <div class="list-group-title" style="margin-top:6px;">データ管理</div>
+      <button class="btn-danger" onclick="openResetModal()">🗑️ ゲームデータを完全リセット</button>
+    </section>
+  </main>
+
+  <nav>
+    <button class="nav-btn active" onclick="switchTab('play', this)">
+      <span class="nav-icon">🎲</span>
+      <span>プレイ</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('shop', this)">
+      <span class="nav-icon">🛒</span>
+      <span>ショップ</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('ach', this)">
+      <span class="nav-icon">🏆</span>
+      <span>実績</span>
+      <span id="ach-nav-badge" class="nav-badge">0</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('settings', this)">
+      <span class="nav-icon">⚙️</span>
+      <span>設定</span>
+    </button>
+  </nav>
+
+  <!-- リセット確認モーダル -->
+  <div id="reset-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-title">データリセットの確認</div>
+      <div class="modal-text">
+        所持ポイント、強化レベル、購入アイテム、実績、戦績などをすべて初期状態に戻します。よろしいですか？
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-cancel" onclick="closeResetModal()">キャンセル</button>
+        <button class="modal-btn modal-confirm" onclick="confirmReset()">リセットする</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 完全勝利モーダル -->
+  <div id="victory-modal" class="modal-overlay">
+    <div class="modal-box victory">
+      <div class="modal-title" style="color:var(--gold); font-size:1.3rem;">👑 PERFECT VICTORY! 👑</div>
+      <div id="victory-modal-text" class="modal-text" style="color:var(--text-main);"></div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-gold" onclick="closeVictoryModal()">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const STORAGE_KEY = 'hl_game_deck_v4';
+
+  const TABLES = [
+    { id: 'bronze',   name: 'ブロンズ卓',   fee: 0,    mult: 1,   cls: 'bronze',   label: 'ブロンズ ×1',     paid: false, hardcore: false },
+    { id: 'silver',   name: 'シルバー卓',   fee: 300,  mult: 2.5, cls: 'silver',   label: 'シルバー ×2.5',   paid: true,  hardcore: false },
+    { id: 'gold',     name: 'ゴールド卓',   fee: 1500, mult: 6,   cls: 'gold',     label: 'ゴールド ×6',     paid: true,  hardcore: false },
+    { id: 'vip',      name: 'VIP卓',        fee: 4000, mult: 12,  cls: 'vip',      label: 'VIP ×12',         paid: true,  hardcore: false },
+    { id: 'hardcore', name: 'ハードコア卓', fee: 8000, mult: 25,  cls: 'hardcore', label: '💀ハードコア ×25', paid: true,  hardcore: true }
+  ];
+
+  const UPGRADES = [
+    {
+      id: 'pt_mult',
+      name: '獲得ポイント強化',
+      maxLv: 10,
+      prices: [100, 220, 400, 650, 1000, 1500, 2200, 3200, 4500, 6500],
+      desc: (lv) => `すべての獲得ポイント +${lv * 25}%（次: +${(lv + 1) * 25}%）`
+    },
+    {
+      id: 'streak_add',
+      name: '連勝ボーナス強化',
+      maxLv: 10,
+      prices: [120, 260, 450, 750, 1100, 1600, 2300, 3300, 4800, 7000],
+      desc: (lv) => `連勝ごとの基礎点加算が +${5 + lv * 3}pt（次: +${5 + (lv + 1) * 3}pt）`
+    },
+    {
+      id: 'item_limit',
+      name: 'アイテム使用枠拡張',
+      maxLv: 3,
+      prices: [600, 1800, 5000],
+      desc: (lv) => `1試合のシールド上限 ${2 + lv}回 / 他 ${4 + lv * 2}回（次: シールド${3 + lv}回）`
+    },
+    {
+      id: 'discount',
+      name: 'ショップ割引券',
+      maxLv: 5,
+      prices: [150, 400, 800, 1500, 2800],
+      desc: (lv) => `使い切りアイテムの価格 ${lv * 8}% OFF（次: ${(lv + 1) * 8}% OFF）`
+    }
+  ];
+
+  const PERM_ITEMS = [
+    {
+      id: 'gold_charm',
+      name: '黄金のチャーム',
+      price: 80,
+      desc: '通常勝利時の獲得ポイントが2倍になります。',
+      short: 'pt×2'
+    },
+    {
+      id: 'prob_calc',
+      name: '確率計算機',
+      price: 180,
+      desc: 'HIGH / LOWボタンに残りの枚数と正確な勝率（%）を表示します。',
+      short: '確率表示'
+    },
+    {
+      id: 'hint_loupe',
+      name: '千里眼ルーペ',
+      price: 250,
+      desc: '次のカードの「1〜50 / 51〜100」と「偶数/奇数」を常に透視します。',
+      short: '常時ヒント'
+    },
+    {
+      id: 'start_dash',
+      name: 'スタートダッシュ',
+      price: 350,
+      desc: '山札の最初の1枚目を、端の勝ちやすい数字(1〜25 / 76〜100)から優先して引きます。',
+      short: '初手有利'
+    },
+    {
+      id: 'near_guard',
+      name: 'ニアミス保護',
+      price: 450,
+      desc: '差が5以内で外した時、1試合最大3回まで失敗を無効化します。',
+      short: '差5保護'
+    },
+    {
+      id: 'high_risk',
+      name: '運命の天秤',
+      price: 600,
+      desc: '通常勝利ptがさらに2倍になりますが、外れると所持ptの20%を失います。',
+      short: 'pt×2 / 敗北-20%',
+      isRisk: true
+    }
+  ];
+
+  const CONS_ITEMS = [
+    {
+      id: 'reroll',
+      name: '引き直し',
+      price: 40,
+      desc: '現在のカードを山札に戻してシャッフルし、引き直します。',
+      icon: '🔄'
+    },
+    {
+      id: 'scan',
+      name: '精密スキャン',
+      price: 80,
+      desc: '次のカードの「十の位の枠（例: 30〜39）」を1回透視します。',
+      icon: '🔍'
+    },
+    {
+      id: 'shield',
+      name: '身代わりシールド',
+      price: 100,
+      desc: '次に予想を外しても1度だけ失敗を無効化します。',
+      icon: '🛡️'
+    },
+    {
+      id: 'boost',
+      name: 'トリプル薬',
+      price: 60,
+      desc: '次の1回の通常勝利ポイントが3倍になります。',
+      icon: '⚡'
+    }
+  ];
+
+  const ACHIEVEMENTS = [
+    { id: 'first_win',     cat: 'normal', name: 'はじめの一歩',     desc: '通算1勝を達成する',                           reward: 50,     check: s => s.totalWins >= 1 },
+    { id: 'streak_10',     cat: 'normal', name: '連勝街道',         desc: '10連勝を達成する',                            reward: 150,    check: s => s.bestStreak >= 10 },
+    { id: 'sniper_5',      cat: 'normal', name: '綱渡りの達人',     desc: '1試合中に現在値45〜55の局面で5回勝利する',   reward: 600,    check: s => s.bestMidWins >= 5 },
+    { id: 'pure_no_item',  cat: 'normal', name: '孤高の挑戦',       desc: '永続・使い切りアイテム完全未使用で20連勝',    reward: 1000,   check: s => s.bestPureNoItemStreak >= 20 },
+    { id: 'streak_25',     cat: 'normal', name: 'カウンティング師', desc: '25連勝を達成する',                            reward: 500,    check: s => s.bestStreak >= 25 },
+    { id: 'streak_50',     cat: 'normal', name: '伝説の予想家',     desc: '50連勝を達成する',                            reward: 1500,   check: s => s.bestStreak >= 50 },
+    { id: 'complete_1',    cat: 'normal', name: '山札完全制覇',     desc: '100枚の山札をすべて引き切る',                 reward: 3000,   check: s => s.completes >= 1 },
+    { id: 'complete_pure', cat: 'normal', name: '完璧主義者',       desc: 'シールド・ニアミス保護なしで100枚制覇',       reward: 8000,   check: s => s.pureCompletes >= 1 },
+    { id: 'all_perm',      cat: 'normal', name: 'コレクター',       desc: 'すべての永続アイテムを購入する',              reward: 800,    check: s => PERM_ITEMS.every(i => s.ownedPerm[i.id] !== undefined) },
+    { id: 'wins_100',      cat: 'normal', name: '百戦錬磨',         desc: '通算100勝を達成する',                         reward: 500,    check: s => s.totalWins >= 100 },
+
+    { id: 'paid_silver_10', cat: 'paid', name: 'シルバーの洗礼',     desc: '有料卓（シルバー以上）で10連勝を達成',        reward: 800,    check: s => s.bestSilverStreak >= 10 },
+    { id: 'paid_risk_15',   cat: 'paid', name: '天秤の支配者',       desc: '有料卓で「運命の天秤」ONのまま15連勝',       reward: 2500,   check: s => s.bestPaidRiskStreak >= 15 },
+    { id: 'paid_gold_20',   cat: 'paid', name: 'ゴールドラッシュ',   desc: 'ゴールド卓以上で20連勝を達成',                reward: 3000,   check: s => s.bestGoldStreak >= 20 },
+    { id: 'paid_vip_20',    cat: 'paid', name: 'VIPの覇者',          desc: 'VIP卓以上で20連勝を達成',                     reward: 6000,   check: s => s.bestVipStreak >= 20 },
+    { id: 'paid_gold_comp', cat: 'paid', name: '黄金の完全制覇',     desc: 'ゴールド卓以上で山札100枚を完全制覇',         reward: 15000,  check: s => s.goldCompletes >= 1 },
+    { id: 'paid_hc_10',     cat: 'paid', name: 'ハードコアの入門',   desc: 'ハードコア卓（全補助封印）で10連勝を達成',    reward: 5000,   check: s => s.bestHcStreak >= 10 },
+    { id: 'paid_hc_25',     cat: 'paid', name: 'ハードコアの伝説',   desc: 'ハードコア卓（全補助封印）で25連勝を達成',    reward: 20000,  check: s => s.bestHcStreak >= 25 },
+    { id: 'paid_hc_comp',   cat: 'paid', name: '真の支配者',         desc: 'ハードコア卓で山札100枚を完全制覇',           reward: 100000, check: s => s.hcCompletes >= 1 }
+  ];
+
+  // ==========================================
+  // BGM トラック定義 & Web Audio API
+  // ==========================================
+  const BGM_TRACKS = [
+    {
+      id: 'lounge',
+      name: '🍸 カジノ・ラウンジ',
+      sub: '落ち着いた定番ジャズ風',
+      tempo: 240,
+      chords: [
+        { bass: 146.83, notes: [261.63, 329.63, 349.23, 440.00] },
+        { bass: 196.00, notes: [293.66, 349.23, 440.00, 493.88] },
+        { bass: 130.81, notes: [246.94, 293.66, 329.63, 392.00] },
+        { bass: 110.00, notes: [220.00, 277.18, 329.63, 392.00] }
+      ],
+      playStep: (step, chord) => {
+        const beat = step % 8;
+        if (beat === 0 || beat === 4) playTone(chord.bass, 0.45, 'sine', 0.05);
+        const note = chord.notes[beat % chord.notes.length];
+        if (beat % 2 === 0 || beat === 3 || beat === 7) playTone(note, 0.28, 'triangle', 0.025);
+      }
+    },
+    {
+      id: 'arcade',
+      name: '🕹️ サイバー・アーケード',
+      sub: 'アップテンポなピコピコ系',
+      tempo: 165,
+      chords: [
+        { bass: 110.00, notes: [440.00, 523.25, 659.25, 523.25] }, // Am
+        { bass: 87.31,  notes: [349.23, 440.00, 523.25, 440.00] }, // F
+        { bass: 130.81, notes: [392.00, 523.25, 659.25, 523.25] }, // C
+        { bass: 98.00,  notes: [392.00, 493.88, 587.33, 493.88] }  // G
+      ],
+      playStep: (step, chord) => {
+        const beat = step % 8;
+        playTone(beat % 2 === 0 ? chord.bass : chord.bass * 2, 0.12, 'triangle', 0.04);
+        const note = chord.notes[beat % chord.notes.length];
+        playTone(note, 0.11, 'square', 0.015);
+      }
+    },
+    {
+      id: 'tension',
+      name: '🔥 ミッドナイト・スリル',
+      sub: '緊張感のある勝負向け',
+      tempo: 190,
+      chords: [
+        { bass: 82.41,  notes: [329.63, 392.00, 493.88, 392.00] }, // Em
+        { bass: 98.00,  notes: [329.63, 392.00, 523.25, 392.00] }, // C/G
+        { bass: 110.00, notes: [329.63, 440.00, 523.25, 440.00] }, // Am
+        { bass: 123.47, notes: [311.13, 369.99, 493.88, 369.99] }  // B7
+      ],
+      playStep: (step, chord) => {
+        const beat = step % 8;
+        if (beat === 0 || beat === 2 || beat === 4 || beat === 6 || beat === 7) {
+          playTone(chord.bass, 0.16, 'sawtooth', 0.022);
+        }
+        const note = chord.notes[beat % chord.notes.length];
+        if (beat % 2 === 1 || beat === 0) {
+          playTone(note, 0.2, 'triangle', 0.025);
+        }
+      }
+    },
+    {
+      id: 'chill',
+      name: '🌙 チル・アンビエント',
+      sub: 'ゆったり集中したい時に',
+      tempo: 340,
+      chords: [
+        { bass: 174.61, notes: [349.23, 440.00, 523.25, 659.25] }, // Fmaj7
+        { bass: 164.81, notes: [329.63, 392.00, 493.88, 587.33] }, // Em7
+        { bass: 146.83, notes: [293.66, 349.23, 440.00, 523.25] }, // Dm7
+        { bass: 130.81, notes: [261.63, 329.63, 392.00, 493.88] }  // Cmaj7
+      ],
+      playStep: (step, chord) => {
+        const beat = step % 8;
+        if (beat === 0) {
+          playTone(chord.bass, 1.4, 'sine', 0.045);
+          playTone(chord.notes[0], 1.2, 'sine', 0.02);
+          playTone(chord.notes[2], 1.2, 'sine', 0.02);
+        }
+        if (beat === 2 || beat === 5 || beat === 7) {
+          const note = chord.notes[beat % chord.notes.length];
+          playTone(note, 0.65, 'sine', 0.024);
+        }
+      }
+    }
+  ];
+
+  let audioCtx = null;
+  let bgmTimer = null;
+  let bgmStep = 0;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) audioCtx = new AudioContext();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    if (state.bgmEnabled && !bgmTimer && audioCtx) startBgmLoop();
+  }
+
+  ['pointerdown', 'keydown'].forEach(ev => {
+    window.addEventListener(ev, () => ensureAudio(), { passive: true });
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopBgmLoop();
+    else if (state.bgmEnabled && audioCtx && audioCtx.state === 'running') startBgmLoop();
+  });
+
+  function playTone(freq, duration, type = 'sine', vol = 0.1, delay = 0, slideTo = null) {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function playSe(kind) {
+    ensureAudio();
+    if (!state.seEnabled || !audioCtx) return;
+
+    switch (kind) {
+      case 'click': playTone(680, 0.06, 'triangle', 0.08); break;
+      case 'win':
+        playTone(523.25, 0.1, 'triangle', 0.12, 0);
+        playTone(659.25, 0.1, 'triangle', 0.12, 0.07);
+        playTone(783.99, 0.18, 'triangle', 0.14, 0.14);
+        break;
+      case 'lose':
+        playTone(260, 0.18, 'sawtooth', 0.09, 0, 180);
+        playTone(185, 0.35, 'sawtooth', 0.1, 0.16, 110);
+        break;
+      case 'shield':
+        playTone(440, 0.12, 'sine', 0.12, 0, 880);
+        playTone(880, 0.22, 'triangle', 0.12, 0.08);
+        break;
+      case 'reroll':
+        playTone(300, 0.07, 'sine', 0.08, 0, 600);
+        playTone(450, 0.09, 'sine', 0.08, 0.06, 800);
+        break;
+      case 'buy':
+        playTone(987.77, 0.08, 'sine', 0.12, 0);
+        playTone(1318.51, 0.22, 'sine', 0.13, 0.07);
+        break;
+      case 'ach':
+        playTone(587.33, 0.1, 'sine', 0.12, 0);
+        playTone(880.00, 0.12, 'sine', 0.12, 0.08);
+        playTone(1174.66, 0.25, 'triangle', 0.14, 0.16);
+        break;
+      case 'fanfare10': {
+        const notes = [
+          [523.25, 0.10, 0.00], [523.25, 0.10, 0.11], [523.25, 0.10, 0.22],
+          [659.25, 0.14, 0.34], [783.99, 0.14, 0.49], [1046.50, 0.55, 0.65]
+        ];
+        notes.forEach(([f, d, t]) => {
+          playTone(f, d, 'triangle', 0.15, t);
+          playTone(f * 0.5, d, 'sawtooth', 0.05, t);
+        });
+        break;
+      }
+      case 'fanfareComplete': {
+        const seq = [
+          [523.25, 0.12, 0.00], [659.25, 0.12, 0.13], [783.99, 0.12, 0.26],
+          [1046.50, 0.22, 0.39], [783.99, 0.12, 0.64], [1046.50, 0.16, 0.78],
+          [1318.51, 0.20, 0.96], [1567.98, 0.75, 1.18]
+        ];
+        seq.forEach(([f, d, t]) => {
+          playTone(f, d, 'triangle', 0.16, t);
+          playTone(f * 0.5, d, 'square', 0.05, t);
+        });
+        playTone(523.25, 0.8, 'sine', 0.08, 1.18);
+        playTone(659.25, 0.8, 'sine', 0.08, 1.18);
+        playTone(1046.50, 0.8, 'sine', 0.08, 1.18);
+        break;
+      }
+    }
+  }
+
+  function getCurrentTrack() {
+    return BGM_TRACKS.find(t => t.id === state.bgmTrack) || BGM_TRACKS[0];
+  }
+
+  function startBgmLoop() {
+    if (bgmTimer || !state.bgmEnabled) return;
+    const track = getCurrentTrack();
+    bgmTimer = setInterval(() => {
+      if (!audioCtx || audioCtx.state !== 'running' || !state.bgmEnabled) return;
+      const curTrack = getCurrentTrack();
+      const bar = Math.floor(bgmStep / 8) % curTrack.chords.length;
+      const chord = curTrack.chords[bar];
+      curTrack.playStep(bgmStep, chord);
+      bgmStep++;
+    }, track.tempo);
+  }
+
+  function stopBgmLoop() {
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+  }
+
+  function selectBgmTrack(trackId) {
+    state.bgmTrack = trackId;
+    state.bgmEnabled = true;
+    bgmStep = 0;
+    stopBgmLoop();
+    ensureAudio();
+    startBgmLoop();
+    playSe('click');
+    saveAndRender();
+  }
+
+  // ==========================================
+  // 画面エフェクト（紙吹雪・バナー）
+  // ==========================================
+  const fxCanvas = document.getElementById('fx-canvas');
+  const fxCtx = fxCanvas.getContext('2d');
+  let particles = [];
+  let fxAnimId = null;
+
+  function resizeFxCanvas() {
+    fxCanvas.width = window.innerWidth;
+    fxCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeFxCanvas);
+  resizeFxCanvas();
+
+  function launchConfetti(count = 70, isGold = false) {
+    const colors = isGold
+      ? ['#fbbf24', '#f59e0b', '#fef08a', '#ffffff', '#38bdf8']
+      : ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#f472b6'];
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: Math.random() * fxCanvas.width,
+        y: -15 - Math.random() * 100,
+        w: 6 + Math.random() * 6,
+        h: 4 + Math.random() * 6,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 2.5 + Math.random() * 4.5,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.2,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        life: 1
+      });
+    }
+    if (!fxAnimId) animateConfetti();
+  }
+
+  function animateConfetti() {
+    fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+    particles = particles.filter(p => p.y < fxCanvas.height + 30 && p.life > 0);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vRot;
+      if (p.y > fxCanvas.height * 0.78) p.life -= 0.03;
+      fxCtx.save();
+      fxCtx.globalAlpha = Math.max(0, p.life);
+      fxCtx.translate(p.x, p.y);
+      fxCtx.rotate(p.rot);
+      fxCtx.fillStyle = p.color;
+      fxCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      fxCtx.restore();
+    });
+    if (particles.length > 0) fxAnimId = requestAnimationFrame(animateConfetti);
+    else { fxAnimId = null; fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height); }
+  }
+
+  let bannerTimeout = null;
+  function showBanner(text) {
+    const el = document.getElementById('celebration-banner');
+    el.textContent = text;
+    el.classList.add('show');
+    if (bannerTimeout) clearTimeout(bannerTimeout);
+    bannerTimeout = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  // ==========================================
+  // 山札・ゲームロジック
+  // ==========================================
+  function createShuffledDeck() {
+    const arr = Array.from({ length: 100 }, (_, i) => i + 1);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function dealNewRun(baseState, tableId = 'bronze') {
+    const deck = createShuffledDeck();
+    const isHc = (tableId === 'hardcore');
+    let cur;
+
+    if (!isHc && baseState.ownedPerm && baseState.ownedPerm['start_dash'] === true) {
+      const idx = deck.findIndex(n => n <= 25 || n >= 76);
+      cur = (idx !== -1) ? deck.splice(idx, 1)[0] : deck.pop();
+    } else {
+      cur = deck.pop();
+    }
+    const nxt = deck.pop();
+
+    const anyPermOn = !isHc && baseState.ownedPerm && PERM_ITEMS.some(i => baseState.ownedPerm[i.id] === true);
+
+    baseState.tableId = tableId;
+    baseState.deck = deck;
+    baseState.currentNum = cur;
+    baseState.nextNum = nxt;
+    baseState.history = [cur];
+    baseState.streak = 0;
+    baseState.isGameOver = false;
+    baseState.isComplete = false;
+    baseState.activeCons = { scan: false, shield: false, boost: false };
+    baseState.runUsage = { reroll: 0, scan: 0, shield: 0, boost: 0, nearGuard: 0 };
+    baseState.runUsedProtect = false;
+    baseState.runUsedAnyItem = anyPermOn;
+    baseState.runMidWins = 0;
+    baseState.runRiskStreak = 0;
+    return baseState;
+  }
+
+  function getDefaultState() {
+    const s = {
+      points: 0,
+      streak: 0,
+      bestStreak: 0,
+      bestPureNoItemStreak: 0,
+      bestMidWins: 0,
+      bestSilverStreak: 0,
+      bestGoldStreak: 0,
+      bestVipStreak: 0,
+      bestHcStreak: 0,
+      bestPaidRiskStreak: 0,
+      completes: 0,
+      pureCompletes: 0,
+      goldCompletes: 0,
+      hcCompletes: 0,
+      totalWins: 0,
+      totalGames: 0,
+      bgmEnabled: true,
+      bgmTrack: 'lounge',
+      seEnabled: true,
+      showMap: true,
+      showHistory: true,
+      lastLogText: '100枚の山札からスタート！',
+      lastLogType: '',
+      upgrades: { pt_mult: 0, streak_add: 0, item_limit: 0, discount: 0 },
+      ownedPerm: {},
+      ownedCons: { reroll: 1, scan: 0, shield: 0, boost: 0 },
+      achievements: {}
+    };
+    return dealNewRun(s, 'bronze');
+  }
+
+  let state = loadState();
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return getDefaultState();
+      const parsed = JSON.parse(raw);
+      const merged = { ...getDefaultState(), ...parsed };
+      if (!Array.isArray(merged.deck) || !Array.isArray(merged.history) || merged.history.length === 0) {
+        return dealNewRun(merged, merged.tableId || 'bronze');
+      }
+      return merged;
+    } catch (e) {
+      return getDefaultState();
+    }
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function getCurrentTable() {
+    return TABLES.find(t => t.id === state.tableId) || TABLES[0];
+  }
+
+  function isHardcoreRun() {
+    return getCurrentTable().hardcore === true;
+  }
+
+  function isPermEffective(id) {
+    if (isHardcoreRun()) return false;
+    return state.ownedPerm[id] === true;
+  }
+
+  function getItemMaxUses(id) {
+    const lv = state.upgrades.item_limit || 0;
+    if (id === 'shield') return 2 + lv;
+    if (id === 'nearGuard') return 3;
+    return 4 + lv * 2;
+  }
+
+  function getConsPrice(basePrice) {
+    const discLv = state.upgrades.discount || 0;
+    return Math.max(10, Math.round(basePrice * (1 - discLv * 0.08)));
+  }
+
+  function getPointMultiplier() {
+    return 1 + (state.upgrades.pt_mult || 0) * 0.25;
+  }
+
+  function getCountingInfo() {
+    const unseen = [...state.deck];
+    if (!state.isGameOver && state.nextNum != null && !state.history.includes(state.nextNum)) {
+      unseen.push(state.nextNum);
+    }
+    const total = unseen.length;
+    if (total === 0) return { total: 0, highCount: 0, lowCount: 0, highPct: '0.0', lowPct: '0.0' };
+
+    let highCount = 0;
+    let lowCount = 0;
+    for (const n of unseen) {
+      if (n > state.currentNum) highCount++;
+      else if (n < state.currentNum) lowCount++;
+    }
+    return {
+      total, highCount, lowCount,
+      highPct: ((highCount / total) * 100).toFixed(1),
+      lowPct: ((lowCount / total) * 100).toFixed(1)
+    };
+  }
+
+  function checkAchievements() {
+    let newlyUnlocked = [];
+    ACHIEVEMENTS.forEach(ach => {
+      if (!state.achievements[ach.id] && ach.check(state)) {
+        state.achievements[ach.id] = 'unlocked';
+        newlyUnlocked.push(ach.name);
+      }
+    });
+    if (newlyUnlocked.length > 0) {
+      playSe('ach');
+      showBanner(`🏆 実績解除: ${newlyUnlocked[0]}！`);
+    }
+  }
+
+  function playTurn(choice) {
+    if (state.isGameOver) return;
+    ensureAudio();
+
+    const cur = state.currentNum;
+    const nxt = state.nextNum;
+    const tbl = getCurrentTable();
+    const isHc = tbl.hardcore;
+    const ptMult = getPointMultiplier();
+    state.totalGames++;
+
+    if (!isHc && PERM_ITEMS.some(i => state.ownedPerm[i.id] === true)) {
+      state.runUsedAnyItem = true;
+    }
+
+    const card = document.getElementById('number-card');
+    card.classList.remove('pop', 'shake');
+    void card.offsetWidth;
+
+    const isWin = (choice === 'high' && nxt > cur) || (choice === 'low' && nxt < cur);
+
+    if (isWin) {
+      state.streak++;
+      state.totalWins++;
+      if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+      if (!state.runUsedAnyItem && state.streak > state.bestPureNoItemStreak) {
+        state.bestPureNoItemStreak = state.streak;
+      }
+      if (cur >= 45 && cur <= 55) {
+        state.runMidWins++;
+        if (state.runMidWins > state.bestMidWins) state.bestMidWins = state.runMidWins;
+      }
+
+      if (tbl.paid) {
+        if (state.streak > state.bestSilverStreak) state.bestSilverStreak = state.streak;
+        if (tbl.id === 'gold' || tbl.id === 'vip' || tbl.id === 'hardcore') {
+          if (state.streak > state.bestGoldStreak) state.bestGoldStreak = state.streak;
+        }
+        if (tbl.id === 'vip' || tbl.id === 'hardcore') {
+          if (state.streak > state.bestVipStreak) state.bestVipStreak = state.streak;
+        }
+        if (tbl.id === 'hardcore') {
+          if (state.streak > state.bestHcStreak) state.bestHcStreak = state.streak;
+        }
+        if (isPermEffective('high_risk')) {
+          state.runRiskStreak++;
+          if (state.runRiskStreak > state.bestPaidRiskStreak) state.bestPaidRiskStreak = state.runRiskStreak;
+        } else {
+          state.runRiskStreak = 0;
+        }
+      }
+
+      const streakStep = 5 + (state.upgrades.streak_add || 0) * 3;
+      let earned = 10 + (state.streak - 1) * streakStep;
+      if (isPermEffective('gold_charm')) earned *= 2;
+      if (isPermEffective('high_risk')) earned *= 2;
+      if (!isHc && state.activeCons.boost) {
+        earned *= 3;
+        state.activeCons.boost = false;
+      }
+      earned = Math.round(earned * tbl.mult * ptMult);
+
+      state.history.push(nxt);
+      state.currentNum = nxt;
+      state.activeCons.scan = false;
+
+      if (state.history.length >= 100) {
+        const completeBonus = Math.round(2000 * tbl.mult * ptMult);
+        earned += completeBonus;
+        state.points += earned;
+        state.completes++;
+        if (!state.runUsedProtect) state.pureCompletes++;
+        if (tbl.id === 'gold' || tbl.id === 'vip' || tbl.id === 'hardcore') state.goldCompletes++;
+        if (tbl.id === 'hardcore') state.hcCompletes++;
+
+        state.isGameOver = true;
+        state.isComplete = true;
+        state.nextNum = null;
+        state.lastLogText = `👑 完全勝利!! ${cur} → ${nxt} (+${earned.toLocaleString()} pt)`;
+        state.lastLogType = 'log-draw';
+        card.classList.add('pop');
+
+        playSe('fanfareComplete');
+        launchConfetti(140, true);
+        showBanner(`👑 山札100枚 完全制覇! +${completeBonus.toLocaleString()} pt 👑`);
+        openVictoryModal(earned);
+      } else {
+        let milestoneBonus = 0;
+        if (state.streak > 0 && state.streak % 10 === 0) {
+          milestoneBonus = Math.round(state.streak * 10 * tbl.mult * ptMult);
+          earned += milestoneBonus;
+          playSe('fanfare10');
+          launchConfetti(75, false);
+          showBanner(`🎉 ${state.streak}連勝達成！ BONUS +${milestoneBonus.toLocaleString()} pt 🎉`);
+        } else {
+          playSe('win');
+        }
+
+        state.points += earned;
+        state.lastLogText = milestoneBonus > 0
+          ? `🎉 ${state.streak}連勝! ${cur} → ${nxt} (+${earned.toLocaleString()} pt)`
+          : `WIN! ${cur} → ${nxt} (+${earned.toLocaleString()} pt)`;
+        state.lastLogType = 'log-win';
+        state.nextNum = state.deck.pop();
+        card.classList.add('pop');
+      }
+    } else {
+      const diff = Math.abs(cur - nxt);
+      const protectedByShield = !isHc && state.activeCons.shield;
+      const nearLimit = getItemMaxUses('nearGuard');
+      const protectedByNear = !isHc && !protectedByShield && isPermEffective('near_guard') && diff <= 5 && state.runUsage.nearGuard < nearLimit;
+
+      if (protectedByShield || protectedByNear) {
+        state.runUsedProtect = true;
+        state.runUsedAnyItem = true;
+        if (protectedByShield) state.activeCons.shield = false;
+        else state.runUsage.nearGuard++;
+        state.activeCons.scan = false;
+        state.history.push(nxt);
+        state.currentNum = nxt;
+
+        if (state.history.length >= 100) {
+          const completeBonus = Math.round(2000 * tbl.mult * ptMult);
+          state.points += completeBonus;
+          state.completes++;
+          if (tbl.id === 'gold' || tbl.id === 'vip' || tbl.id === 'hardcore') state.goldCompletes++;
+
+          state.isGameOver = true;
+          state.isComplete = true;
+          state.nextNum = null;
+          state.lastLogText = `👑 保護で100枚踏破！完全勝利 (+${completeBonus.toLocaleString()} pt)`;
+          state.lastLogType = 'log-draw';
+          playSe('fanfareComplete');
+          launchConfetti(140, true);
+          openVictoryModal(completeBonus);
+        } else {
+          state.nextNum = state.deck.pop();
+          const nearLeft = nearLimit - state.runUsage.nearGuard;
+          state.lastLogText = protectedByShield
+            ? `🛡️ シールド発動！ ${cur} → ${nxt}（失敗無効）`
+            : `✨ ニアミス保護！ ${cur} → ${nxt}（差${diff}・残${nearLeft}回）`;
+          state.lastLogType = 'log-draw';
+          playSe('shield');
+        }
+        card.classList.add('pop');
+      } else {
+        let penaltyMsg = '';
+        if (isPermEffective('high_risk') && state.points > 0) {
+          const loss = Math.floor(state.points * 0.2);
+          state.points = Math.max(0, state.points - loss);
+          penaltyMsg = ` (-${loss.toLocaleString()} pt)`;
+        }
+
+        state.history.push(nxt);
+        state.currentNum = nxt;
+        state.streak = 0;
+        state.runRiskStreak = 0;
+        state.isGameOver = true;
+        state.activeCons = { scan: false, shield: false, boost: false };
+        state.lastLogText = `LOSE... ${cur} → ${nxt}${penaltyMsg}`;
+        state.lastLogType = 'log-lose';
+        card.classList.add('shake');
+        playSe('lose');
+      }
+    }
+
+    checkAchievements();
+    saveAndRender();
+  }
+
+  function startTable(tableId) {
+    const tbl = TABLES.find(t => t.id === tableId) || TABLES[0];
+    if (state.points < tbl.fee) return;
+
+    if (tbl.fee > 0) state.points -= tbl.fee;
+    playSe('reroll');
+    dealNewRun(state, tbl.id);
+    if (tbl.hardcore) {
+      state.lastLogText = '💀 ハードコア卓開始！全補助なし・倍率×25！';
+    } else if (tbl.fee > 0) {
+      state.lastLogText = `${tbl.name}（獲得pt ×${tbl.mult}）でスタート！`;
+    } else {
+      state.lastLogText = 'ブロンズ卓（100枚の山札）スタート！';
+    }
+    state.lastLogType = '';
+
+    const card = document.getElementById('number-card');
+    card.classList.remove('pop', 'shake');
+    void card.offsetWidth;
+    card.classList.add('pop');
+    saveAndRender();
+  }
+
+  function giveUpAndSelectTable() {
+    if (state.isGameOver) return;
+    playSe('click');
+    state.streak = 0;
+    state.isGameOver = true;
+    state.activeCons = { scan: false, shield: false, boost: false };
+    state.lastLogText = 'ゲームを終了しました。挑戦する卓を選んでください。';
+    state.lastLogType = '';
+    saveAndRender();
+  }
+
+  function useConsItem(id) {
+    if (state.isGameOver || isHardcoreRun()) return;
+    if ((state.ownedCons[id] || 0) <= 0) return;
+    if (state.runUsage[id] >= getItemMaxUses(id)) return;
+
+    if (id === 'reroll') {
+      if (state.deck.length === 0) return;
+      state.ownedCons.reroll--;
+      state.runUsage.reroll++;
+      state.runUsedAnyItem = true;
+      const oldNum = state.currentNum;
+      state.deck.push(oldNum);
+      for (let i = state.deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.deck[i], state.deck[j]] = [state.deck[j], state.deck[i]];
+      }
+      let newNum = state.deck.pop();
+      if (newNum === oldNum && state.deck.length > 0) {
+        const swap = state.deck[0];
+        state.deck[0] = newNum;
+        newNum = swap;
+      }
+      state.currentNum = newNum;
+      state.history[state.history.length - 1] = newNum;
+      state.lastLogText = `🔄 引き直し！ ${oldNum} を戻して ${newNum} を引いた`;
+      state.lastLogType = 'log-draw';
+      playSe('reroll');
+      const card = document.getElementById('number-card');
+      card.classList.remove('pop');
+      void card.offsetWidth;
+      card.classList.add('pop');
+    } else if (id === 'scan') {
+      if (state.activeCons.scan) return;
+      state.ownedCons.scan--;
+      state.runUsage.scan++;
+      state.runUsedAnyItem = true;
+      state.activeCons.scan = true;
+      playSe('click');
+    } else if (id === 'shield') {
+      if (state.activeCons.shield) return;
+      state.ownedCons.shield--;
+      state.runUsage.shield++;
+      state.runUsedAnyItem = true;
+      state.runUsedProtect = true;
+      state.activeCons.shield = true;
+      playSe('shield');
+    } else if (id === 'boost') {
+      if (state.activeCons.boost) return;
+      state.ownedCons.boost--;
+      state.runUsage.boost++;
+      state.runUsedAnyItem = true;
+      state.activeCons.boost = true;
+      playSe('click');
+    }
+
+    saveAndRender();
+  }
+
+  function buyUpgrade(id) {
+    const upg = UPGRADES.find(u => u.id === id);
+    const lv = state.upgrades[id] || 0;
+    if (!upg || lv >= upg.maxLv) return;
+    const price = upg.prices[lv];
+    if (state.points < price) return;
+
+    state.points -= price;
+    state.upgrades[id] = lv + 1;
+    playSe('buy');
+    saveAndRender();
+  }
+
+  function buyPermItem(id) {
+    const item = PERM_ITEMS.find(i => i.id === id);
+    if (!item || state.ownedPerm[id] !== undefined || state.points < item.price) return;
+    state.points -= item.price;
+    state.ownedPerm[id] = true;
+    state.runUsedAnyItem = true;
+    playSe('buy');
+    checkAchievements();
+    saveAndRender();
+  }
+
+  function buyConsItem(id) {
+    const item = CONS_ITEMS.find(i => i.id === id);
+    if (!item) return;
+    const price = getConsPrice(item.price);
+    if (state.points < price) return;
+    state.points -= price;
+    state.ownedCons[id] = (state.ownedCons[id] || 0) + 1;
+    playSe('buy');
+    saveAndRender();
+  }
+
+  function claimAchievement(id) {
+    if (state.achievements[id] !== 'unlocked') return;
+    const ach = ACHIEVEMENTS.find(a => a.id === id);
+    if (!ach) return;
+    state.achievements[id] = 'claimed';
+    state.points += ach.reward;
+    playSe('buy');
+    showBanner(`🎁 実績報酬 +${ach.reward.toLocaleString()} pt 受取！`);
+    saveAndRender();
+  }
+
+  function togglePermItem(id, checked) {
+    if (state.ownedPerm[id] === undefined) return;
+    state.ownedPerm[id] = checked;
+    if (checked && !isHardcoreRun()) state.runUsedAnyItem = true;
+    playSe('click');
+    saveAndRender();
+  }
+
+  // 永続アイテム一括 ON/OFF
+  function setAllPermItems(enable) {
+    const keys = Object.keys(state.ownedPerm);
+    if (keys.length === 0) return;
+    keys.forEach(k => {
+      state.ownedPerm[k] = enable;
+    });
+    if (enable && !isHardcoreRun()) {
+      state.runUsedAnyItem = true;
+    }
+    playSe('click');
+    saveAndRender();
+  }
+
+  function toggleSetting(key, checked) {
+    state[key] = checked;
+    playSe('click');
+    saveAndRender();
+  }
+
+  function toggleAudioSetting(type) {
+    ensureAudio();
+    if (type === 'bgm') {
+      state.bgmEnabled = !state.bgmEnabled;
+      if (state.bgmEnabled) startBgmLoop();
+      else stopBgmLoop();
+    } else {
+      state.seEnabled = !state.seEnabled;
+      if (state.seEnabled) playSe('click');
+    }
+    saveAndRender();
+  }
+
+  // ==========================================
+  // 画面描画
+  // ==========================================
+  function saveAndRender() {
+    saveState();
+    renderAll();
+  }
+
+  function renderAll() {
+    document.getElementById('ui-points').textContent = state.points.toLocaleString();
+    document.getElementById('ui-streak').textContent = state.streak;
+
+    const btnBgm = document.getElementById('btn-bgm');
+    btnBgm.textContent = state.bgmEnabled ? '🎵' : '🎵×';
+    btnBgm.classList.toggle('muted', !state.bgmEnabled);
+
+    const btnSe = document.getElementById('btn-se');
+    btnSe.textContent = state.seEnabled ? '🔊' : '🔇';
+    btnSe.classList.toggle('muted', !state.seEnabled);
+
+    const countInfo = getCountingInfo();
+    document.getElementById('deck-counter').textContent = `🃏 残り${countInfo.total}枚`;
+
+    const tbl = getCurrentTable();
+    const isHc = tbl.hardcore;
+    const tblBadge = document.getElementById('table-badge');
+    tblBadge.textContent = tbl.label;
+    tblBadge.className = `table-badge tbl-${tbl.cls}`;
+
+    const buffsEl = document.getElementById('active-buffs');
+    buffsEl.innerHTML = '';
+    if (isHc) {
+      buffsEl.innerHTML = `<span class="buff-pill risk">💀 全アイテム・補助封印中</span>`;
+    } else {
+      PERM_ITEMS.forEach(item => {
+        if (isPermEffective(item.id)) {
+          const pill = document.createElement('span');
+          pill.className = 'buff-pill' + (item.isRisk ? ' risk' : '');
+          if (item.id === 'near_guard') {
+            const left = getItemMaxUses('nearGuard') - state.runUsage.nearGuard;
+            pill.textContent = `${item.short}(残${left})`;
+          } else {
+            pill.textContent = item.short;
+          }
+          buffsEl.appendChild(pill);
+        }
+      });
+      if (state.activeCons.shield) buffsEl.innerHTML += `<span class="buff-pill consumable">🛡️ シールド</span>`;
+      if (state.activeCons.boost) buffsEl.innerHTML += `<span class="buff-pill consumable">⚡ pt×3</span>`;
+    }
+
+    document.getElementById('current-num').textContent = state.currentNum;
+    const logEl = document.getElementById('last-log');
+    logEl.textContent = state.lastLogText;
+    logEl.className = 'last-log ' + state.lastLogType;
+
+    const boardEl = document.getElementById('game-board');
+    boardEl.classList.toggle('complete-glow', state.isComplete);
+    boardEl.classList.toggle('hardcore-mode', isHc);
+    document.getElementById('btn-giveup').style.display = state.isGameOver ? 'none' : 'inline-block';
+
+    const hintBox = document.getElementById('hint-box');
+    if (isHc) {
+      hintBox.innerHTML = `<span class="hint-hardcore">💀 HARDCORE: 確率・ヒント・保護・使い切りが全て無効！</span>`;
+    } else {
+      const hints = [];
+      if (!state.isGameOver && state.nextNum != null) {
+        if (isPermEffective('hint_loupe')) {
+          const parity = state.nextNum % 2 === 0 ? '偶数' : '奇数';
+          const half = state.nextNum <= 50 ? '1〜50' : '51〜100';
+          hints.push(`<span>🔎 千里眼: 次は <b>${half}</b> の <b>${parity}</b></span>`);
+        }
+        if (state.activeCons.scan) {
+          const minR = state.nextNum === 100 ? 90 : Math.floor(state.nextNum / 10) * 10 || 1;
+          const maxR = state.nextNum === 100 ? 100 : (minR === 1 ? 9 : minR + 9);
+          hints.push(`<span class="hint-highlight">🔍 スキャン結果: 次は【 ${minR} 〜 ${maxR} 】の間！</span>`);
+        }
+      }
+      hintBox.innerHTML = hints.length > 0
+        ? hints.join('')
+        : '<span style="color:#64748b;">ヒントなし（アイテムで透視可能）</span>';
+    }
+
+    const controlsEl = document.getElementById('controls-area');
+    if (state.isGameOver) {
+      let tblBtns = TABLES.map(t => {
+        const canAfford = state.points >= t.fee;
+        const feeTxt = t.fee === 0
+          ? '無料'
+          : t.hardcore
+            ? `参加費 ${t.fee.toLocaleString()}pt・全補助封印`
+            : `参加費 ${t.fee.toLocaleString()}pt`;
+        return `
+          <button class="btn-table t-${t.cls}" ${!canAfford ? 'disabled' : ''} onclick="startTable('${t.id}')">
+            <span>${t.hardcore ? '💀 ' : ''}${t.name} (×${t.mult})</span>
+            <span class="t-sub">${feeTxt}</span>
+          </button>
+        `;
+      }).join('');
+
+      controlsEl.innerHTML = `
+        <div class="table-select-box">
+          <div class="table-select-title">挑戦するテーブルを選んで新しい山札を開始</div>
+          <div class="table-grid">${tblBtns}</div>
+        </div>
+      `;
+    } else {
+      const showProb = isPermEffective('prob_calc');
+      const highSub = showProb
+        ? `<span class="prob">${countInfo.highCount}枚 (${countInfo.highPct}%)</span>`
+        : `<span class="prob">より大きい</span>`;
+      const lowSub = showProb
+        ? `<span class="prob">${countInfo.lowCount}枚 (${countInfo.lowPct}%)</span>`
+        : `<span class="prob">より小さい</span>`;
+
+      controlsEl.innerHTML = `
+        <button class="btn-choice btn-high" onclick="playTurn('high')">▲ HIGH ${highSub}</button>
+        <button class="btn-choice btn-low" onclick="playTurn('low')">▼ LOW ${lowSub}</button>
+      `;
+    }
+
+    const quickPanel = document.getElementById('quick-items-panel');
+    const quickGrid = document.getElementById('quick-items-grid');
+    quickGrid.innerHTML = '';
+    quickPanel.style.opacity = isHc ? '0.5' : '1';
+    CONS_ITEMS.forEach(item => {
+      const count = state.ownedCons[item.id] || 0;
+      const used = state.runUsage[item.id] || 0;
+      const maxU = getItemMaxUses(item.id);
+      const remainUses = Math.max(0, maxU - used);
+      const isInUse = !isHc && state.activeCons[item.id] === true;
+      const noDeck = (item.id === 'reroll' && state.deck.length === 0);
+      const disabled = isHc || state.isGameOver || count <= 0 || isInUse || remainUses <= 0 || noDeck;
+
+      const btn = document.createElement('button');
+      btn.className = 'quick-item-btn' + (isInUse ? ' in-use' : '');
+      btn.disabled = disabled;
+      btn.onclick = () => useConsItem(item.id);
+      btn.innerHTML = `
+        <div class="q-left">
+          <span>${item.icon} ${item.name}</span>
+          <span class="q-limit">${isHc ? '封印中' : `残枠: ${remainUses}/${maxU}回`}</span>
+        </div>
+        <span class="item-count">${isInUse ? '発動中' : '×' + count}</span>
+      `;
+      quickGrid.appendChild(btn);
+    });
+
+    const countingPanel = document.getElementById('counting-panel');
+    const recentHistEl = document.getElementById('recent-history');
+    const deckGridEl = document.getElementById('deck-grid');
+    const legendEl = document.getElementById('deck-legend');
+
+    if (isHc || (!state.showMap && !state.showHistory)) {
+      countingPanel.style.display = 'none';
+    } else {
+      countingPanel.style.display = 'block';
+      document.getElementById('history-count-label').textContent = `出現済: ${state.history.length}枚`;
+
+      if (state.showHistory) {
+        recentHistEl.style.display = 'flex';
+        recentHistEl.innerHTML = '';
+        [...state.history].reverse().slice(0, 30).forEach((num, idx) => {
+          const chip = document.createElement('span');
+          chip.className = 'hist-chip' + (idx === 0 ? ' latest' : '');
+          chip.textContent = num;
+          recentHistEl.appendChild(chip);
+        });
+      } else {
+        recentHistEl.style.display = 'none';
+      }
+
+      if (state.showMap) {
+        deckGridEl.style.display = 'grid';
+        legendEl.style.display = 'flex';
+        deckGridEl.innerHTML = '';
+        const usedSet = new Set(state.history);
+        for (let i = 1; i <= 100; i++) {
+          const cell = document.createElement('div');
+          let cls = 'deck-cell';
+          if (i === state.currentNum) cls += ' current';
+          else if (usedSet.has(i)) cls += ' used';
+          cell.className = cls;
+          cell.textContent = i;
+          deckGridEl.appendChild(cell);
+        }
+      } else {
+        deckGridEl.style.display = 'none';
+        legendEl.style.display = 'none';
+      }
+    }
+
+    // ショップ描画
+    const shopUpg = document.getElementById('shop-upg-list');
+    shopUpg.innerHTML = '';
+    UPGRADES.forEach(upg => {
+      const lv = state.upgrades[upg.id] || 0;
+      const isMax = lv >= upg.maxLv;
+      const price = isMax ? 0 : upg.prices[lv];
+      const canBuy = !isMax && state.points >= price;
+
+      const card = document.createElement('div');
+      card.className = 'item-card';
+      card.innerHTML = `
+        <div class="item-info">
+          <div class="item-name">${upg.name} <span class="item-tag tag-upg">Lv.${lv}/${upg.maxLv}</span></div>
+          <div class="item-desc">${isMax ? '最大レベル到達済み！' : upg.desc(lv)}</div>
+        </div>
+        <button class="btn-buy ${isMax ? 'owned' : ''}" ${!canBuy ? 'disabled' : ''} onclick="buyUpgrade('${upg.id}')">
+          ${isMax ? 'MAX' : price.toLocaleString() + ' pt'}
+        </button>
+      `;
+      shopUpg.appendChild(card);
+    });
+
+    const shopPerm = document.getElementById('shop-perm-list');
+    shopPerm.innerHTML = '';
+    PERM_ITEMS.forEach(item => {
+      const isOwned = state.ownedPerm[item.id] !== undefined;
+      const canBuy = !isOwned && state.points >= item.price;
+
+      const card = document.createElement('div');
+      card.className = 'item-card';
+      card.innerHTML = `
+        <div class="item-info">
+          <div class="item-name">${item.name} <span class="item-tag tag-perm">永続</span></div>
+          <div class="item-desc">${item.desc}</div>
+        </div>
+        <button class="btn-buy ${isOwned ? 'owned' : ''}" ${(!canBuy || isOwned) ? 'disabled' : ''} onclick="buyPermItem('${item.id}')">
+          ${isOwned ? '所持済' : item.price + ' pt'}
+        </button>
+      `;
+      shopPerm.appendChild(card);
+    });
+
+    const shopCons = document.getElementById('shop-cons-list');
+    shopCons.innerHTML = '';
+    CONS_ITEMS.forEach(item => {
+      const count = state.ownedCons[item.id] || 0;
+      const maxU = getItemMaxUses(item.id);
+      const price = getConsPrice(item.price);
+      const canBuy = state.points >= price;
+
+      const card = document.createElement('div');
+      card.className = 'item-card';
+      card.innerHTML = `
+        <div class="item-info">
+          <div class="item-name">
+            ${item.icon} ${item.name}
+            <span class="item-tag tag-cons">所持: ${count}</span>
+            <span class="item-tag tag-limit">1試合上限: ${maxU}回</span>
+          </div>
+          <div class="item-desc">${item.desc}</div>
+        </div>
+        <button class="btn-buy" ${!canBuy ? 'disabled' : ''} onclick="buyConsItem('${item.id}')">
+          ${price} pt
+        </button>
+      `;
+      shopCons.appendChild(card);
+    });
+
+    // 実績描画
+    const normalList = document.getElementById('ach-normal-list');
+    const paidList = document.getElementById('ach-paid-list');
+    normalList.innerHTML = '';
+    paidList.innerHTML = '';
+    let claimableCount = 0;
+
+    ACHIEVEMENTS.forEach(ach => {
+      const st = state.achievements[ach.id] || 'locked';
+      if (st === 'unlocked') claimableCount++;
+
+      let btnHtml = '';
+      if (st === 'claimed') {
+        btnHtml = `<button class="btn-buy owned" disabled>受取済</button>`;
+      } else if (st === 'unlocked') {
+        btnHtml = `<button class="btn-buy claim" onclick="claimAchievement('${ach.id}')">受取 +${ach.reward.toLocaleString()}</button>`;
+      } else {
+        btnHtml = `<button class="btn-buy" disabled>${ach.reward.toLocaleString()} pt</button>`;
+      }
+
+      const card = document.createElement('div');
+      card.className = 'item-card' + (ach.cat === 'paid' ? ' paid-ach' : '');
+      card.innerHTML = `
+        <div class="item-info">
+          <div class="item-name">${st === 'claimed' ? '✅ ' : st === 'unlocked' ? '🎁 ' : '🔒 '}${ach.name}</div>
+          <div class="item-desc">${ach.desc}</div>
+        </div>
+        ${btnHtml}
+      `;
+      if (ach.cat === 'paid') paidList.appendChild(card);
+      else normalList.appendChild(card);
+    });
+
+    const achBadge = document.getElementById('ach-nav-badge');
+    achBadge.textContent = claimableCount;
+    achBadge.classList.toggle('show', claimableCount > 0);
+
+    // 設定・戦績描画
+    document.getElementById('stat-best').textContent = state.bestStreak;
+    document.getElementById('stat-completes').textContent = state.completes;
+    document.getElementById('stat-wins').textContent = state.totalWins;
+    document.getElementById('stat-games').textContent = state.totalGames;
+    document.getElementById('toggle-map').checked = state.showMap;
+    document.getElementById('toggle-hist').checked = state.showHistory;
+
+    // BGM選曲グリッド描画
+    const bgmGrid = document.getElementById('bgm-selector-grid');
+    bgmGrid.innerHTML = '';
+    BGM_TRACKS.forEach(t => {
+      const isSelected = state.bgmTrack === t.id;
+      const btn = document.createElement('button');
+      btn.className = 'btn-bgm-track' + (isSelected ? ' selected' : '');
+      btn.onclick = () => selectBgmTrack(t.id);
+      btn.innerHTML = `
+        <span>${t.name}</span>
+        <span class="bgm-sub">${isSelected ? '▶ 選択中' : t.sub}</span>
+      `;
+      bgmGrid.appendChild(btn);
+    });
+
+    // 永続アイテム ON/OFF描画 & 一括ボタン
+    const ownedPermList = document.getElementById('owned-perm-list');
+    ownedPermList.innerHTML = '';
+    const ownedKeys = PERM_ITEMS.filter(i => state.ownedPerm[i.id] !== undefined);
+
+    document.getElementById('btn-perm-all-on').disabled = ownedKeys.length === 0;
+    document.getElementById('btn-perm-all-off').disabled = ownedKeys.length === 0;
+
+    if (ownedKeys.length === 0) {
+      ownedPermList.innerHTML = '<div class="empty-msg">まだ永続アイテムを持っていません。<br>ショップで購入するとここでON/OFFできます。</div>';
+    } else {
+      ownedKeys.forEach(item => {
+        const isChecked = state.ownedPerm[item.id] === true;
+        const card = document.createElement('div');
+        card.className = 'item-card';
+        card.innerHTML = `
+          <div class="item-info">
+            <div class="item-name">${item.name}</div>
+            <div class="item-desc">${item.desc}</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="togglePermItem('${item.id}', this.checked)">
+            <span class="slider"></span>
+          </label>
+        `;
+        ownedPermList.appendChild(card);
+      });
+    }
+  }
+
+  function switchTab(tabName, btnEl) {
+    playSe('click');
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+    btnEl.classList.add('active');
+  }
+
+  function openResetModal() {
+    playSe('click');
+    document.getElementById('reset-modal').classList.add('show');
+  }
+  function closeResetModal() {
+    playSe('click');
+    document.getElementById('reset-modal').classList.remove('show');
+  }
+  function confirmReset() {
+    localStorage.removeItem(STORAGE_KEY);
+    const keepBgm = state.bgmEnabled;
+    const keepSe = state.seEnabled;
+    const keepTrack = state.bgmTrack;
+    state = getDefaultState();
+    state.bgmEnabled = keepBgm;
+    state.seEnabled = keepSe;
+    state.bgmTrack = keepTrack;
+    closeResetModal();
+    saveAndRender();
+    switchTab('play', document.querySelector('.nav-btn'));
+  }
+
+  function openVictoryModal(earnedPts) {
+    document.getElementById('victory-modal-text').innerHTML =
+      `山札100枚をすべて引き切りました！<br><br>今回の獲得ポイント: <b style="color:var(--gold);font-size:1.1rem;">+${earnedPts.toLocaleString()} pt</b>`;
+    document.getElementById('victory-modal').classList.add('show');
+  }
+  function closeVictoryModal() {
+    playSe('click');
+    document.getElementById('victory-modal').classList.remove('show');
+  }
+
+  renderAll();
+</script>
+</body>
+</html>
